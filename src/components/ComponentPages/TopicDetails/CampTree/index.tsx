@@ -153,6 +153,23 @@ const CampTree = ({
     return childExpandTree;
   };
 
+  // Camp ids from the root down to `campId` (inclusive), derived from the tree data itself.
+  // Antd's Tree does not open a node's parents when only the node is in expandedKeys, so
+  // the selected camp stays hidden inside a collapsed branch unless its whole ancestor
+  // chain is expanded. Returns [] if the camp is not in this tree.
+  const getPathToCamp = (nodes, campId, path = []) => {
+    if (!nodes) return [];
+    for (const key of Object.keys(nodes)) {
+      const node = nodes[key];
+      if (!node) continue;
+      const nextPath = [...path, node.camp_id];
+      if (node.camp_id == campId) return nextPath;
+      const found = getPathToCamp(node.children, campId, nextPath);
+      if (found.length) return found;
+    }
+    return [];
+  };
+
   const mergeArray = (arry1 = [], arry2 = []) => {
     const mergedSet = new Set([...arry1.map(String), ...arry2.map(String)]);
     const output = Array.from(mergedSet).sort((x, y) =>
@@ -206,6 +223,10 @@ const CampTree = ({
       dispatchData(tree?.at(0));
     }
     let sesionexpandkeys = JSON.parse(sessionStorage.getItem("value")) || [];
+    const currentCampNum = +(router?.query?.camp?.at(1)?.split("-")?.at(0) ?? 1);
+    const selectedCampPath = tree?.at(0)
+      ? getPathToCamp(tree?.at(0), currentCampNum)
+      : [];
     let keyexistSession =
       sesionexpandkeys &&
       tree?.at(0) &&
@@ -221,8 +242,17 @@ const CampTree = ({
         String(router?.query?.camp?.at(1)?.split("-")?.at(0) ?? 1)
       )
     ) {
-      setDefaultExpandKeys(keyexistSession.sessionexpandsKeys);
-      setUniqueKeys(keyexistSession.sessionexpandsKeys);
+      // The saved keys can contain the current camp without its ancestors (e.g. saved from
+      // a stale persisted tree, or a parent was collapsed earlier), so always re-open the
+      // path to the current camp.
+      const restoredKeys = mergeArray(
+        keyexistSession.sessionexpandsKeys,
+        selectedCampPath
+      );
+      setDefaultExpandKeys(restoredKeys);
+      setUniqueKeys(restoredKeys);
+      keyexistSession.sessionexpandsKeys = restoredKeys;
+      sessionStorage.setItem("value", JSON.stringify(sesionexpandkeys));
       setShowTree(true);
     } else {
       tree?.at(0) &&
@@ -247,6 +277,7 @@ const CampTree = ({
           tree?.at(0)?.["1"]?.collapsedTreeCampIds
         );
       }
+      uniquekeyss = mergeArray(uniquekeyss, selectedCampPath);
       setDefaultExpandKeys(expandKeys);
       setUniqueKeys(uniquekeyss);
       if (tree?.at(0)) {
