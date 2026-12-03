@@ -14,6 +14,7 @@ import {
   pushToThreads,
   pushToTopics,
 } from "../../store/slices/recentActivitiesSlice";
+import { withoutHiddenAlgorithms } from "../../constants/algorithmConstants";
 
 export const getCanonizedTopicsApi = async (reqBody, loadMore = false) => {
   try {
@@ -69,10 +70,14 @@ export const getRecentActivitiesApi = async (
 
 export const getCanonizedAlgorithmsApi = async (loginToken = null) => {
   try {
-    const algorithms = await NetworkCall.fetch(
+    const response = await NetworkCall.fetch(
       HomePageRequests.getCanonizedAlgorithms(loginToken),
       false
     );
+    const algorithms = {
+      ...response,
+      data: withoutHiddenAlgorithms(response?.data),
+    };
     store.dispatch(setCanonizedAlgorithms(algorithms));
     return algorithms;
   } catch (error) {

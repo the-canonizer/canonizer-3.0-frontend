@@ -10,6 +10,7 @@ import {
   GetUserPreferences,
   UpdateUserPreferences
 } from "src/network/api/userApi";
+import { supportedAlgorithm } from "src/constants/algorithmConstants";
 import { RootState } from "src/store";
 import isAuth from "../../../hooks/isUserAuthenticated";
 import CustomCheckbox from "src/components/shared/FormInputs/checkbox";
@@ -72,7 +73,7 @@ const ProfilePrefrences = () => {
     globalUserProfileDataLanguage || null
   );
   const [selectedAlgorithmKey, setSelectedAlgorithmKey] = useState(
-    globalUserProfileDataAlgo || null
+    supportedAlgorithm(globalUserProfileDataAlgo) || null
   );
   const [isInitialRender, setIsInitialRender] = useState(true);
 
@@ -110,7 +111,7 @@ const ProfilePrefrences = () => {
         if (res !== undefined) {
          setProfileUserTags(res?.tags);
          setSelectedLanguage(res?.language);
-         setSelectedAlgorithmKey(res?.default_algo);
+         setSelectedAlgorithmKey(supportedAlgorithm(res?.default_algo));
         }
       } catch (error) {
         console.error("Error fetching algorithms list:", error);

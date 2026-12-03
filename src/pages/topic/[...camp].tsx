@@ -7,6 +7,7 @@ import {
   parseCookies,
   replaceSpecialCharacters,
 } from "src/utils/generalUtility";
+import { supportedAlgorithm } from "src/constants/algorithmConstants";
 import { getHistoryApi } from "../../network/api/history";
 import {
   getCanonizedCampStatementApi,
@@ -85,7 +86,7 @@ const TopicDetailsPage = ({
 function buildSearchQuery(query) {
   let queryStr: any = {};
 
-  if (query?.algo) {
+  if (query?.algo && supportedAlgorithm(query.algo) === query.algo) {
     queryStr.algo = query.algo;
   }
   if (query?.asof) {
@@ -161,7 +162,7 @@ export async function getServerSideProps({ req, query, res }) {
         ? parseFloat(query?.asofdate)
         : Date.now() / 1000
     ),
-    algorithm: query?.algo || "blind_popularity",
+    algorithm: supportedAlgorithm(query?.algo) || "blind_popularity",
     update_all: 1,
     fetch_topic_history: query?.viewversion == "1" ? 1 : null,
     view: req.cookies[cookieKey] ? req.cookies[cookieKey] : hashValue,
