@@ -1,5 +1,18 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+import {
+  isHiddenAlgorithm,
+  supportedAlgorithm,
+} from "../../constants/algorithmConstants";
+
+// A retired algorithm can still reach the filter from a persisted store, an old
+// ?algo= link or a saved default_algo, so drop it back to the default here
+// rather than at each of the call sites.
+const withSupportedAlgorithm = (filterObject) =>
+  isHiddenAlgorithm(filterObject?.algorithm)
+    ? { ...filterObject, algorithm: supportedAlgorithm(filterObject.algorithm) }
+    : filterObject;
+
 export const filtersSlice = createSlice({
   name: "filters",
   initialState: {
@@ -31,17 +44,17 @@ export const filtersSlice = createSlice({
   },
   reducers: {
     setFilterCanonizedTopics: (state, action) => {
-      state.filterObject = {
+      state.filterObject = withSupportedAlgorithm({
         ...state.filterObject,
         ...action.payload,
         includeReview: false,
-      };
+      });
     },
     setIsReviewCanonizedTopics: (state, action) => {
-      state.filterObject = {
+      state.filterObject = withSupportedAlgorithm({
         ...state.filterObject,
         ...action.payload,
-      };
+      });
     },
     setCurrentCamp: (state, action) => {
       state.selectedCampNode = action.payload;
@@ -71,7 +84,7 @@ export const filtersSlice = createSlice({
       state.onlyMyTopicsCheck = action.payload;
     },
     setRemoveFilters: (state, action) => {
-      state.filterObject = action.payload;
+      state.filterObject = withSupportedAlgorithm(action.payload);
     },
     setSelectAlgoBrowsePage: (state, action) => {
       state.selectAlgoBrowsePage = action.payload;

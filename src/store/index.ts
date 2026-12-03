@@ -13,6 +13,11 @@ import {
 } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 
+import {
+  supportedAlgorithm,
+  withoutHiddenAlgorithms,
+} from "../constants/algorithmConstants";
+
 // reducers
 import homePageSlice from "./slices/homePageSlice";
 import filtersSlice from "./slices/filtersSlice";
@@ -65,10 +70,20 @@ const rootReducer = (state, action) => {
   if (action.type === REHYDRATE) {
     return {
       ...nextState,
+      // homePage is persisted, so a returning session rehydrates whatever algorithm
+      // list was cached before one was retired -- and every dropdown skips the refetch
+      // while that list is non-empty. Strip retired algorithms on the way back in.
+      homePage: {
+        ...nextState.homePage,
+        algorithms: withoutHiddenAlgorithms(nextState.homePage?.algorithms),
+      },
       filters: {
         ...nextState.filters,
         filterObject: {
           ...nextState.filters?.filterObject,
+          algorithm: supportedAlgorithm(
+            nextState.filters?.filterObject?.algorithm
+          ),
           exclude_bots: 1,
         },
       },

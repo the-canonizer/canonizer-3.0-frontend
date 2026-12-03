@@ -26,6 +26,7 @@ import {
 } from "../../store/slices/filtersSlice";
 import { setHeaderData } from "src/store/slices/notificationSlice";
 import { setIsChecked } from "src/store/slices/recentActivitiesSlice";
+import { withoutHiddenAlgorithms } from "../../constants/algorithmConstants";
 
 export const createTokenForSSG = async () => {
   try {
@@ -454,7 +455,7 @@ export const GetAlgorithmsList = async () => {
     UserRequest.GetAlgorithmsList(auth?.token)
   )
     .then((value) => {
-      return value;
+      return { ...value, data: withoutHiddenAlgorithms(value?.data) };
     })
     .catch((errors) => {
       handleError(errors);
